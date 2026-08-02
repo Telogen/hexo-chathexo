@@ -185,40 +185,10 @@
 
 .chathexo-actions {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   margin-top: 10px;
   gap: 10px;
-}
-
-.chathexo-model-toggle {
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 8px 12px;
-  background: #ffffff;
-  color: #1f2937;
-  cursor: pointer;
-  font-size: 13px;
-  transition: all 0.2s;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.chathexo-model-toggle:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
-}
-
-.chathexo-model-toggle .model-label {
-  color: #6b7280;
-  font-weight: 500;
-}
-
-.chathexo-model-toggle .chathexo-current-model {
-  color: #2563eb;
-  font-weight: 600;
 }
 
 .chathexo-hint { color: #6b7280; font-size: 12px; flex: 1; }
@@ -233,54 +203,7 @@
   flex-shrink: 0;
 }
 
-.chathexo-model-selector {
-  position: fixed;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  z-index: 99999;
-  min-width: 200px;
-}
 
-.model-selector-list {
-  max-height: 240px;
-  overflow-y: auto;
-}
-
-.model-item {
-  padding: 6px 14px;
-  cursor: pointer;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  transition: background 0.2s;
-  border-bottom: 1px solid #f3f4f6;
-}
-
-.model-item:last-child {
-  border-bottom: none;
-}
-
-.model-item:hover {
-  background: #f9fafb;
-}
-
-.model-item.active {
-  background: #eff6ff;
-}
-
-.model-name {
-  font-size: 12px;
-  color: #1f2937;
-}
-
-.model-check {
-  color: #2563eb;
-  font-weight: 700;
-  font-size: 12px;
-}
 
 /* ChatHexo Markdown 排版压紧（仅 bot 消息） */
 .chathexo-msg.bot { white-space: normal; }

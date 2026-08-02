@@ -5,8 +5,6 @@
   const subtitle = getMeta('chathexo-subtitle', '基于博客知识库的 AI 助手');
 
   let threadId = null;
-  let currentModel = null;
-  let availableModels = [];
 
   // 引入 marked.js 用于 Markdown 渲染，使用多个 CDN 备用
   function loadMarked() {
@@ -47,23 +45,6 @@
     return 'thread_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
   }
 
-  // 加载可用模型列表
-  async function loadModels() {
-    try {
-      // 从 /api_chat_hexo/chathexo-api/chat 转换为 /api_chat_hexo/chathexo-api/models
-      const modelsApi = api.replace(/\/chat$/, '/models');
-      console.log('加载模型列表，API 地址:', modelsApi);
-      const res = await fetch(modelsApi);
-      const data = await res.json();
-      console.log('模型列表加载成功:', data);
-      availableModels = data.models || [];
-      currentModel = data.default || (availableModels[0]?.id);
-      return data;
-    } catch (err) {
-      console.error('加载模型列表失败:', err);
-      return { models: [], default: null };
-    }
-  }
 
   // Markdown 渲染函数
   function renderMarkdown(text) {
@@ -85,8 +66,6 @@
   async function boot() {
     if (document.getElementById('chathexo-toggle')) return;
 
-    // 加载模型列表
-    await loadModels();
 
     const button = document.createElement('button');
     button.id = 'chathexo-toggle';
@@ -111,10 +90,6 @@
       <form class="chathexo-form">
         <textarea placeholder="输入问题"></textarea>
         <div class="chathexo-actions">
-          <button class="chathexo-model-toggle" type="button" title="切换模型">
-            <span class="model-label">模型：</span>
-            <span class="chathexo-current-model"></span>
-          </button>
           <button class="chathexo-send" type="submit">发送</button>
         </div>
       </form>`;
@@ -122,19 +97,9 @@
     document.body.appendChild(button);
     document.body.appendChild(panel);
 
-    // 创建模型选择器（独立于 panel）
-    const modelSelector = document.createElement('div');
-    modelSelector.className = 'chathexo-model-selector';
-    modelSelector.style.display = 'none';
-    modelSelector.innerHTML = `<div class="model-selector-list"></div>`;
-    document.body.appendChild(modelSelector);
-
     const messages = panel.querySelector('#chathexo-messages');
     const textarea = panel.querySelector('textarea');
     const form = panel.querySelector('form');
-    const modelToggle = panel.querySelector('.chathexo-model-toggle');
-    const currentModelDisplay = panel.querySelector('.chathexo-current-model');
-    const modelList = modelSelector.querySelector('.model-selector-list');
 
     const addMsg = (role, text, meta) => {
       const div = document.createElement('div');
@@ -217,83 +182,6 @@
       messages.scrollTop = messages.scrollHeight;
     };
 
-    // 渲染模型选择器
-    function renderModelSelector() {
-      modelList.innerHTML = '';
-      console.log('渲染模型列表，可用模型数量:', availableModels.length);
-      availableModels.forEach(model => {
-        const item = document.createElement('div');
-        item.className = 'model-item';
-        if (model.id === currentModel) {
-          item.classList.add('active');
-        }
-        item.innerHTML = `
-          <span class="model-name">${model.name}</span>
-          ${model.id === currentModel ? '<span class="model-check">✓</span>' : ''}
-        `;
-        item.addEventListener('click', () => {
-          currentModel = model.id;
-          modelSelector.style.display = 'none';
-          renderModelSelector();
-          updateCurrentModelDisplay();
-          // 切换模型时重置会话
-          threadId = generateThreadId();
-          addMsg('bot', `已切换到 ${model.name} 模型 🎉`);
-        });
-        modelList.appendChild(item);
-      });
-    }
-
-    // 更新当前模型显示
-    function updateCurrentModelDisplay() {
-      const model = availableModels.find(m => m.id === currentModel);
-      if (model && currentModelDisplay) {
-        currentModelDisplay.textContent = model.name;
-      }
-    }
-
-    renderModelSelector();
-    updateCurrentModelDisplay();
-
-    // 模型切换按钮事件
-    modelToggle.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const isVisible = modelSelector.style.display === 'block';
-      
-      console.log('点击模型切换按钮，当前状态:', isVisible ? '显示' : '隐藏');
-      
-      if (isVisible) {
-        modelSelector.style.display = 'none';
-      } else {
-        // 显示选择器
-        modelSelector.style.display = 'block';
-        
-        // 获取按钮位置
-        const rect = modelToggle.getBoundingClientRect();
-        const panelRect = panel.getBoundingClientRect();
-        console.log('按钮位置:', rect);
-        console.log('面板位置:', panelRect);
-        
-        // 将选择器定位到按钮上方（在面板内部）
-        const top = rect.top - 250; // 选择器高度约240px，留点余量
-        const left = panelRect.left + 12; // 与面板左边距对齐
-        
-        modelSelector.style.top = top + 'px';
-        modelSelector.style.left = left + 'px';
-        modelSelector.style.bottom = 'auto';
-        
-        console.log('选择器定位:', { top, left });
-        console.log('选择器样式:', modelSelector.style.cssText);
-      }
-    });
-
-    // 点击其他地方关闭模型选择器
-    document.addEventListener('click', (e) => {
-      if (!modelSelector.contains(e.target) && e.target !== modelToggle) {
-        modelSelector.style.display = 'none';
-      }
-    });
 
     addMsg('bot', '你好！我是小小毛，田小毛博客的知识助手。有什么想了解的博客内容吗？');
 
@@ -310,16 +198,19 @@
       let loading = addMsg('bot', '思考中...');
 
       try {
-        // 使用流式方式显示工具调用进度
         const res = await fetch(api, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 
             query: q, 
             thread_id: threadId,
-            model: currentModel,
           })
         });
+        if (!res.ok) {
+          loading.remove();
+          addMsg('bot', `后端服务暂时不可用，请稍后再试。（${res.status} ${res.statusText}）`);
+          return;
+        }
         const data = await res.json();
         loading.remove();
         
